@@ -3,7 +3,7 @@ import random
 import torch
 import copy
 import logging
-from .utils import loading_pipeline
+from .utils import loading_pipeline, extract_3d_landmarks
 
 logger = logging.getLogger(__name__)
 
@@ -36,9 +36,11 @@ class MyDataset(Dataset):
     def __getitem__(self, idx):
         path, label = self.video_paths[idx], self.labels[idx]
         video = loading_pipeline(path)
+        landmarks_np = extract_3d_landmarks(path, num_frames=video.shape[0])
+        geometry = torch.from_numpy(landmarks_np).float()  # (T, 468, 3)
         labels = torch.tensor(label).to('cpu')
         logger.info(f"Loaded video {path} with label {label}")
-        return {'video': video, 'labels': labels}
+        return {'video': video, 'labels': labels, 'geometry': geometry}
     
     def _slice(self,start,end):
         self_copy = copy.deepcopy(self)

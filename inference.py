@@ -43,7 +43,14 @@ def main(video_path, weights_path=None, device=None,batch_size=4):
         device = "cuda" if torch.cuda.is_available() else "cpu"
     model = Model()
     weights_path = weights_path or "./weights/weights_remapped.pth"
-    model.load_state_dict(torch.load(weights_path))
+    state = torch.load(weights_path, map_location=device)
+    if isinstance(state, dict) and "state_dict" in state:
+        # Lightning checkpoint format
+        state = state["state_dict"]
+    if isinstance(state, dict):
+        # Remove optional module prefix if present
+        state = {k.replace("model.", "", 1): v for k, v in state.items()}
+    model.load_state_dict(state, strict=False)
     model.eval().to(device)
     print(f"Loaded weights from {weights_path}")
 
@@ -61,11 +68,12 @@ def main(video_path, weights_path=None, device=None,batch_size=4):
     preds = []
     probs = []
     for batch in tqdm(val_dataloader,total=len(val_dataloader)):
-        video = batch['video'].to(device)
-        video = video/255
+        video = batch['video'].float().to(device)
+        geometry = batch['geometry'].float().to(device)
+        video = video / 255.0
         video = video.permute(0,4,1,2,3)
         with torch.no_grad():
-            logits = model(video)
+            logits = model(video, geometry)
         _pred = torch.argmax(logits, dim=1).cpu().detach().numpy()
         _probs = torch.softmax(logits, dim=1).cpu().detach().numpy()
         preds.extend(_pred)

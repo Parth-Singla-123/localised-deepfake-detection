@@ -1,0 +1,17 @@
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+venv/
+.venv/
+env/
+venv_thesis/
+
+# Local generated artifacts
+processed_data/
+Videos/
+
+# IDE
+.vscode/
